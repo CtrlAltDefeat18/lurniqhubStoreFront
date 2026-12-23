@@ -1,0 +1,9 @@
+{
+  "install": "pnpm install --frozen-lockfile --prefer-offline",
+  "terminals": [
+    {
+      "name": "Storefront Dev Server",
+      "command": "pnpm dev"
+    }
+  ]
+}
