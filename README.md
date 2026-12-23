@@ -48,11 +48,18 @@ pnpm test
 
 ## Important files
 
-- `app/storefront-client.tsx` - page content and the three inline SVG diagrams
-- `app/assembly-explorer.tsx` - interactive, keyboard-accessible architecture dialog
+- `app/storefront-client.tsx` - page content and inline SVG blueprint plates
+- `app/bridge-sim-preview.tsx` - interactive 22 W deterministic STCW / COLREGs / ARPA radar simulator (`LH-05`)
+- `app/assembly-explorer.tsx` - portaled, keyboard-accessible architecture dialog
+- `app/telemetry-ledger.tsx` - live D1 telemetry strip, hybrid node sync bar, and field dispatch ledger
+- `app/growth-simulator.tsx` - R5M–R7M floor to R10M–R20M+ exponential valuation simulator (`LH-04`)
+- `app/network-inspector.tsx` - interactive `Pi-1`–`Pi-10` classroom mesh inspector (`LH-03`)
+- `app/supporter-hub.tsx` - 4-track supporter, investor, school, and research capture hub
+- `scripts/sync-node-heartbeat.mjs` - offline-spooling heartbeat sync CLI for personal/site modular servers
+- `docs/diy-hybrid-cloudflare-azure-selfhosted.md` - hands-on DIY wiring guide (Personal Hardware ↔ Azure SA-North ↔ Cloudflare)
 - `app/globals.css` - layout and shared patent-illustration language
 - `public/assets/diagram-motion.js` - reduced-motion-aware GSAP timelines
-- `tests/rendered-html.test.mjs` - content, SVG scope and WebGL-removal checks
+- `tests/rendered-html.test.mjs` - SSR, SVG, payload size, and API sync verification checks
 - `docs/lurniqhub-storefront-architecture-v2.md` - project source of truth
 
 The retired WebGL scene, Three.js imports and GLB hull are not part of v2.

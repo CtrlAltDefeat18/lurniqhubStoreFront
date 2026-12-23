@@ -45,10 +45,6 @@ export const metadata: Metadata = {
     description:
       "Training built for the Wild Coast. Standards recognised everywhere.",
   },
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
 };
 
 const importMap = {
@@ -66,11 +62,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <script
           type="importmap"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(importMap) }}
         />
-        <script type="module" src="/assets/diagram-motion.js" />
+        <script type="module" src="/assets/diagram-motion.js" defer />
       </head>
       <body className={`${display.variable} ${body.variable}`}>{children}</body>
     </html>

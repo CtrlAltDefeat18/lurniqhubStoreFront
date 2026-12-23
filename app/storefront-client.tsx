@@ -1,4 +1,9 @@
 import AssemblyExplorer from "./assembly-explorer";
+import BridgeSimPreview from "./bridge-sim-preview";
+import GrowthSimulator from "./growth-simulator";
+import NetworkInspector, { type MeshEdge, type MeshNode } from "./network-inspector";
+import SupporterHub from "./supporter-hub";
+import { FieldDispatchLedger, LiveTelemetryStrip } from "./telemetry-ledger";
 
 const strokeProps = {
   vectorEffect: "non-scaling-stroke" as const,
@@ -18,17 +23,42 @@ function ScrollHeading({ id, level, lines }: ScrollHeadingProps) {
       {lines.map((line) => {
         const accentStart = line.accent ? line.text.indexOf(line.accent) : -1;
         const accentEnd = accentStart + (line.accent?.length ?? 0);
+        const words = line.text.split(" ");
+        let cursor = 0;
+
         return (
           <span className="scroll-heading-line" aria-hidden="true" key={line.text}>
-            {Array.from(line.text).map((character, index) => (
-              <span
-                className={index >= accentStart && index < accentEnd ? "scroll-heading-char accent-char" : "scroll-heading-char"}
-                data-copy-char=""
-                key={`${character}-${index}`}
-              >
-                {character === " " ? "\u00a0" : character}
-              </span>
-            ))}
+            {words.map((word, wordIndex) => {
+              const wordStart = cursor;
+              cursor += word.length + 1;
+              return (
+                <span className="scroll-heading-word-wrap" key={`${word}-${wordIndex}`}>
+                  <span className="scroll-heading-word">
+                    {Array.from(word).map((character, charIndex) => {
+                      const absoluteIndex = wordStart + charIndex;
+                      const isAccent =
+                        accentStart >= 0 &&
+                        absoluteIndex >= accentStart &&
+                        absoluteIndex < accentEnd;
+                      return (
+                        <span
+                          className={
+                            isAccent
+                              ? "scroll-heading-char accent-char"
+                              : "scroll-heading-char"
+                          }
+                          data-copy-char=""
+                          key={`${character}-${charIndex}`}
+                        >
+                          {character}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  {wordIndex < words.length - 1 ? " " : null}
+                </span>
+              );
+            })}
           </span>
         );
       })}
@@ -92,7 +122,7 @@ function HeroInstrument() {
           <text x="540" y="760">PLATE</text>
           <text x="540" y="800">LH-01</text>
           <text x="640" y="760">REV.</text>
-          <text x="640" y="800">02</text>
+          <text x="640" y="800">03</text>
         </g>
       </svg>
     </figure>
@@ -183,100 +213,38 @@ function AssemblyDiagram({ idSuffix = "" }: { idSuffix?: string }) {
         <g className="title-block assembly-title-block" data-diagram-labels="">
           <rect x="54" y="592" width="712" height="42" />
           <text x="70" y="618" className="block-title">RUGGED FIELD UNIT — EXPLODED ASSEMBLY / LH-02</text>
-          <text x="628" y="618">FIG. 02 / REV. 03</text>
+          <text x="628" y="618">FIG. 02 / REV. 04</text>
         </g>
       </svg>
     </figure>
   );
 }
 
-const nodes = [
-  { id: "Pi-1", role: "Controller", x: 400, y: 94, className: "controller" },
-  { id: "Pi-2", role: "Router", x: 245, y: 235, className: "router" },
-  { id: "Pi-3", role: "Router", x: 555, y: 235, className: "router" },
-  { id: "Pi-4", role: "End Node", x: 105, y: 410, className: "end-node" },
-  { id: "Pi-5", role: "End Node", x: 225, y: 485, className: "end-node" },
-  { id: "Pi-6", role: "End Node", x: 335, y: 410, className: "end-node" },
-  { id: "Pi-7", role: "End Node", x: 465, y: 410, className: "end-node" },
-  { id: "Pi-8", role: "End Node", x: 575, y: 485, className: "end-node" },
-  { id: "Pi-9", role: "End Node", x: 695, y: 410, className: "end-node" },
-  { id: "Pi-10", role: "End Node", x: 400, y: 555, className: "end-node" },
+const nodes: MeshNode[] = [
+  { id: "Pi-1", role: "Controller", x: 400, y: 94, className: "controller", location: "Staffroom hub", battery: "12.8V · 98%", cache: "256 GB STCW master", devices: 12, peers: ["Pi-2", "Pi-3"] },
+  { id: "Pi-2", role: "Router", x: 245, y: 235, className: "router", location: "Corridor west", battery: "12.7V · 94%", cache: "128 GB relay mirror", devices: 8, peers: ["Pi-1", "Pi-4", "Pi-5", "Pi-6", "Pi-10"] },
+  { id: "Pi-3", role: "Router", x: 555, y: 235, className: "router", location: "Corridor east", battery: "12.7V · 95%", cache: "128 GB relay mirror", devices: 9, peers: ["Pi-1", "Pi-7", "Pi-8", "Pi-9", "Pi-10"] },
+  { id: "Pi-4", role: "End Node", x: 105, y: 410, className: "end-node", location: "Classroom 01", battery: "12.6V · 91%", cache: "64 GB course cache", devices: 28, peers: ["Pi-2"] },
+  { id: "Pi-5", role: "End Node", x: 225, y: 485, className: "end-node", location: "Classroom 02", battery: "12.6V · 89%", cache: "64 GB course cache", devices: 24, peers: ["Pi-2"] },
+  { id: "Pi-6", role: "End Node", x: 335, y: 410, className: "end-node", location: "Classroom 03", battery: "12.6V · 92%", cache: "64 GB course cache", devices: 26, peers: ["Pi-2"] },
+  { id: "Pi-7", role: "End Node", x: 465, y: 410, className: "end-node", location: "Classroom 04", battery: "12.6V · 93%", cache: "64 GB course cache", devices: 22, peers: ["Pi-3"] },
+  { id: "Pi-8", role: "End Node", x: 575, y: 485, className: "end-node", location: "Classroom 05", battery: "12.6V · 90%", cache: "64 GB course cache", devices: 25, peers: ["Pi-3"] },
+  { id: "Pi-9", role: "End Node", x: 695, y: 410, className: "end-node", location: "School hall", battery: "12.6V · 96%", cache: "64 GB sim & video", devices: 36, peers: ["Pi-3"] },
+  { id: "Pi-10", role: "End Node", x: 400, y: 555, className: "end-node", location: "Shared lab bay", battery: "12.7V · 94%", cache: "64 GB dual-uplink", devices: 18, peers: ["Pi-2", "Pi-3"] },
 ];
 
-const edges = [
-  [400, 118, 245, 211], [400, 118, 555, 211],
-  [245, 259, 105, 386], [245, 259, 225, 461], [245, 259, 335, 386],
-  [555, 259, 465, 386], [555, 259, 575, 461], [555, 259, 695, 386],
-  [245, 259, 400, 531], [555, 259, 400, 531],
+const edges: MeshEdge[] = [
+  [400, 118, 245, 211, "Pi-1", "Pi-2"],
+  [400, 118, 555, 211, "Pi-1", "Pi-3"],
+  [245, 259, 105, 386, "Pi-2", "Pi-4"],
+  [245, 259, 225, 461, "Pi-2", "Pi-5"],
+  [245, 259, 335, 386, "Pi-2", "Pi-6"],
+  [555, 259, 465, 386, "Pi-3", "Pi-7"],
+  [555, 259, 575, 461, "Pi-3", "Pi-8"],
+  [555, 259, 695, 386, "Pi-3", "Pi-9"],
+  [245, 259, 400, 531, "Pi-2", "Pi-10"],
+  [555, 259, 400, 531, "Pi-3", "Pi-10"],
 ];
-
-function NetworkDiagram() {
-  return (
-    <figure className="diagram-frame network-diagram">
-      <svg viewBox="0 0 800 680" role="img" aria-labelledby="network-figure-title network-figure-desc">
-        <title id="network-figure-title">LurniqHub Pi-1 through Pi-10 mesh topology across a school building</title>
-        <desc id="network-figure-desc">
-          A generic single-block school floor plan showing a staffroom, corridor
-          and five classrooms, with Pi-1 as controller, Pi-2 and Pi-3 as corridor
-          routers, and Pi-4 through Pi-10 as classroom and hall end nodes.
-        </desc>
-
-        <g className="floorplan-walls" aria-hidden="true">
-          <path d="M50 50H750M750 50V600M750 600H50M50 600V235M50 200V50" />
-          <path d="M50 165H390M410 165H750" />
-          <path d="M50 270H100M140 270H225M265 270H345M385 270H460M500 270H600M680 270H750" />
-          <path d="M190 270V600M300 270V600M430 270V600M530 270V600" />
-        </g>
-        <g className="floorplan-doors" aria-hidden="true">
-          <path d="M50 200A35 35 0 0 1 85 235" />
-          <path d="M390 165A20 20 0 0 0 410 145" />
-        </g>
-        <g className="floorplan-labels" aria-hidden="true">
-          <text className="floorplan-label" x="360" y="112">STAFFROOM</text>
-          <text className="floorplan-label" x="358" y="222">CORRIDOR</text>
-          <text className="floorplan-label" x="95" y="290">CLASSROOM</text>
-          <text className="floorplan-label" x="217" y="290">CLASSROOM</text>
-          <text className="floorplan-label" x="338" y="290">CLASSROOM</text>
-          <text className="floorplan-label" x="452" y="290">CLASSROOM</text>
-          <text className="floorplan-label" x="618" y="290">HALL</text>
-        </g>
-
-        <g className="network-edges" aria-hidden="true">
-          {edges.map(([x1, y1, x2, y2], index) => (
-            <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} data-edge="" />
-          ))}
-        </g>
-        <g className="network-nodes">
-          {nodes.map((node, index) => (
-            <g
-              key={node.id}
-              className={`network-node ${node.className}`}
-              transform={`translate(${node.x} ${node.y})`}
-              data-node=""
-            >
-              <circle r={node.role === "Controller" ? 34 : node.role === "Router" ? 28 : 23} />
-              <text className="node-id" y="4">{node.id}</text>
-              <text className="node-role" y={node.role === "Controller" ? 55 : 47}>{node.role}</text>
-              <text className="node-ref" x={node.role === "Controller" ? 42 : 34} y="-18">
-                {String(index + 1).padStart(2, "0")}
-              </text>
-            </g>
-          ))}
-        </g>
-        <g className="network-legend" data-diagram-labels="">
-          <rect x="48" y="612" width="704" height="42" />
-          <circle className="controller" cx="78" cy="633" r="8" />
-          <text x="94" y="637">CONTROLLER</text>
-          <circle className="router" cx="280" cy="633" r="8" />
-          <text x="296" y="637">ROUTER</text>
-          <circle className="end-node" cx="430" cy="633" r="8" />
-          <text x="446" y="637">END NODE</text>
-          <text x="610" y="637">LH-03 / REV. 03</text>
-        </g>
-      </svg>
-    </figure>
-  );
-}
 
 export default function StorefrontClient() {
   return (
@@ -286,30 +254,43 @@ export default function StorefrontClient() {
         <a className="brand" href="#top" aria-label="LurniqHub home">Lurniq<span>Hub</span></a>
         <nav aria-label="Primary navigation">
           <a href="#paradox">Paradox</a>
+          <a href="#assembly">System</a>
+          <a href="#simulation">Simulation</a>
           <a href="#traction">Traction</a>
+          <a href="#scale">Scale</a>
+          <a href="#network">Signal</a>
           <a href="#founders">Founders</a>
-          <a className="nav-cta" href="#contact">Partner with us</a>
+          <a className="nav-cta" href="#contact">Partner / Follow</a>
         </nav>
       </header>
 
       <main id="main-content">
-        <section className="hero section-shell reading-runway" id="top" aria-labelledby="hero-title">
+        <section className="hero section-shell" id="top" aria-labelledby="hero-title">
           <div className="section-index">01 / GRIT</div>
-          <div className="hero-stage reading-stage">
+          <div className="hero-stage">
             <div className="hero-copy">
-            <p className="eyebrow">Wild Coast, South Africa - Offline-first</p>
-              <ScrollHeading id="hero-title" level={1} lines={[
-                { text: "Training built here.", accent: "here." },
-                { text: "Standards recognised everywhere." },
-              ]} />
-            <p className="hero-intro">
-              Solar-powered, STCW-aligned maritime learning delivered through a
-              classroom-scale Raspberry Pi mesh network.
-            </p>
-            <a className="text-link" href="#paradox">Understand the paradox <span aria-hidden="true">↓</span></a>
+              <p className="eyebrow">Wild Coast, South Africa — Offline-first</p>
+              <ScrollHeading
+                id="hero-title"
+                level={1}
+                lines={[
+                  { text: "Training built here.", accent: "here." },
+                  { text: "Standards recognised everywhere." },
+                ]}
+              />
+              <p className="hero-intro">
+                Solar-powered, STCW-aligned maritime learning delivered through a
+                classroom-scale Raspberry Pi mesh network — scaling from Lusikisiki
+                to a national coastal infrastructure platform.
+              </p>
+              <div className="hero-actions">
+                <a className="primary-cta hero-cta" href="#scale">Model the R10M–R20M scale <span aria-hidden="true">↗</span></a>
+                <a className="text-link" href="#simulation">Try the 22W bridge sim <span aria-hidden="true">↓</span></a>
+              </div>
             </div>
             <HeroInstrument />
           </div>
+          <LiveTelemetryStrip />
         </section>
 
         <section className="paradox section-shell content-section" id="paradox" aria-labelledby="paradox-title">
@@ -341,71 +322,125 @@ export default function StorefrontClient() {
           </div>
         </section>
 
-        <section className="assembly section-shell content-section reading-runway" id="assembly" aria-labelledby="assembly-title">
+        <section className="assembly section-shell content-section" id="assembly" aria-labelledby="assembly-title">
           <div className="section-index">03 / ASSEMBLY</div>
-          <div className="assembly-stage reading-stage">
-            <div className="assembly-heading">
-              <p className="eyebrow">How it works</p>
-              <ScrollHeading id="assembly-title" level={2} lines={[
-                { text: "A classroom-scale" },
-                { text: "system.", accent: "system." },
-              ]} />
-              <p>
-                A standardised learning core, separated into three practical layers so
-                each school can deploy what its conditions require.
-              </p>
-              <AssemblyExplorer><AssemblyDiagram idSuffix="-explorer" /></AssemblyExplorer>
+          <div className="assembly-runway reading-runway">
+            <div className="assembly-stage reading-stage">
+              <div className="assembly-heading">
+                <p className="eyebrow">How it works</p>
+                <ScrollHeading
+                  id="assembly-title"
+                  level={2}
+                  lines={[
+                    { text: "A classroom-scale" },
+                    { text: "system.", accent: "system." },
+                  ]}
+                />
+                <p>
+                  Built on personal modular server hardware first, then deployed as
+                  site-local solar appliances that run offline and sync opportunistically
+                  through Azure South Africa North and Cloudflare.
+                </p>
+                <AssemblyExplorer><AssemblyDiagram idSuffix="-explorer" /></AssemblyExplorer>
+              </div>
+              <AssemblyDiagram />
             </div>
-            <AssemblyDiagram />
           </div>
           <div className="system-list" aria-label="LurniqHub system layers">
-            <article><span>01</span><h3>Solar power</h3><p>Learning stays available where grid reliability cannot be assumed.</p></article>
-            <article><span>02</span><h3>Raspberry Pi mesh</h3><p>Low-power nodes serve the classroom as one resilient local network.</p></article>
-            <article><span>03</span><h3>Offline content</h3><p>Course material lives close to the learner, not behind a fragile connection.</p></article>
+            <article><span>01</span><h3>Solar &amp; modular hardware</h3><p>Personal lab server evolves into a 22 W site-local appliance built for intermittent grids.</p></article>
+            <article><span>02</span><h3>Raspberry Pi mesh</h3><p>Low-power nodes run full Simulation-Based Learning locally without discrete GPU rigs.</p></article>
+            <article><span>03</span><h3>As-and-when hybrid sync</h3><p>Offline-first classroom data syncs opportunistically via Azure SA-North &amp; Cloudflare.</p></article>
           </div>
+        </section>
+
+        <section className="simulation section-shell content-section" id="simulation" aria-labelledby="simulation-title">
+          <div className="section-index">04 / SIMULATION</div>
+          <div className="sim-header">
+            <p className="eyebrow">Low-power maritime SBL · challenging GPU-heavy legacy rigs</p>
+            <ScrollHeading
+              id="simulation-title"
+              level={2}
+              lines={[
+                { text: "Standard ship simulation." },
+                { text: "22 watts. Zero bloat.", accent: "22 watts." },
+              ]}
+            />
+          </div>
+          <BridgeSimPreview />
         </section>
 
         <section className="traction section-shell content-section dark-section" id="traction" aria-labelledby="traction-title">
-          <div className="section-index">04 / TRACTION</div>
+          <div className="section-index">05 / TRACTION</div>
           <div className="traction-layout">
-            <div><p className="eyebrow">Evidence, not aspiration</p><ScrollHeading id="traction-title" level={2} lines={[{ text: "Built from the" }, { text: "field outward.", accent: "field" }]} /></div>
-            <ol className="traction-list">
-              <li><span>FIELD PILOT</span><h3>Toli Senior Secondary School</h3><p>A maritime school in Lusikisiki on South Africa&apos;s Wild Coast - and LurniqHub&apos;s launchpad for proving offline-first delivery in the conditions it was designed for.</p></li>
-              <li><span>STAKEHOLDER PRESENCE</span><h3>DEDEAT symposium</h3><p>Bringing the model into the Eastern Cape&apos;s economic and education conversation with the people positioned to help it scale.</p></li>
-              <li><span>RESEARCH FOUNDATION</span><h3>Frugal scalability, tested</h3><p>The venture is the empirical vehicle for MCom research into how local delivery can preserve non-negotiable global standards.</p></li>
-            </ol>
+            <div className="traction-sticky">
+              <p className="eyebrow">Evidence, not aspiration</p>
+              <ScrollHeading
+                id="traction-title"
+                level={2}
+                lines={[
+                  { text: "Built from the" },
+                  { text: "field outward.", accent: "field" },
+                ]}
+              />
+              <p className="traction-summary">
+                Live build-in-public progress ledger backed by Cloudflare D1 with a
+                store-and-forward sync socket for personal tinkering hardware, on-site
+                modular appliances, and Azure South Africa North relays.
+              </p>
+            </div>
+            <FieldDispatchLedger />
           </div>
         </section>
 
+        <section className="scale section-shell content-section" id="scale" aria-labelledby="scale-title">
+          <div className="section-index">06 / SCALE &amp; VALUATION</div>
+          <div className="scale-header">
+            <p className="eyebrow">Exponential economics · R5M–R7M floor to R10M–R20M+ target</p>
+            <ScrollHeading
+              id="scale-title"
+              level={2}
+              lines={[
+                { text: "Frugal unit economics." },
+                { text: "Exponential scale.", accent: "Exponential" },
+              ]}
+            />
+          </div>
+          <GrowthSimulator />
+        </section>
+
         <section className="network section-shell content-section reading-runway" id="network" aria-labelledby="network-title">
-          <div className="section-index">05 / SIGNAL</div>
+          <div className="section-index">07 / SIGNAL</div>
           <div className="network-stage reading-stage">
             <div className="network-copy">
               <p className="eyebrow">The network is the product truth</p>
-              <ScrollHeading id="network-title" level={2} lines={[
-                { text: "One room. Many nodes." },
-                { text: "No data centre.", accent: "No" },
-              ]} />
-            <p>
-              The signal is literal: a low-power Raspberry Pi mesh that lets devices
-              find learning content locally. The same architecture can travel to the
-              next school without pretending every school is the same.
-            </p>
-            <p className="topology-map">
-              <span>Role map</span> Pi-1 controller / Pi-2-Pi-3 routers / Pi-4-Pi-10 end nodes
-            </p>
+              <ScrollHeading
+                id="network-title"
+                level={2}
+                lines={[
+                  { text: "One room. Many nodes." },
+                  { text: "No data centre.", accent: "No" },
+                ]}
+              />
+              <p>
+                The signal is literal: a low-power Raspberry Pi mesh that lets devices
+                find learning content locally. The same architecture can travel to the
+                next school without pretending every school is the same.
+              </p>
+              <p className="topology-map">
+                <span>Role map</span> Pi-1 controller / Pi-2–Pi-3 routers / Pi-4–Pi-10 end nodes
+              </p>
               <dl className="signal-specs">
-              <div><dt>Core</dt><dd>STCW-aligned</dd></div>
-              <div><dt>Delivery</dt><dd>Offline-first</dd></div>
-              <div><dt>Power</dt><dd>Solar-ready</dd></div>
+                <div><dt>Core</dt><dd>STCW-aligned</dd></div>
+                <div><dt>Delivery</dt><dd>Offline-first</dd></div>
+                <div><dt>Power</dt><dd>Solar-ready</dd></div>
               </dl>
             </div>
-            <NetworkDiagram />
+            <NetworkInspector nodes={nodes} edges={edges} />
           </div>
         </section>
 
         <section className="founders section-shell content-section" id="founders" aria-labelledby="founders-title">
-          <div className="section-index">06 / FOUNDERS</div>
+          <div className="section-index">08 / FOUNDERS</div>
           <div className="founders-intro">
             <p className="eyebrow">Co-founded in the Eastern Cape</p>
             <ScrollHeading id="founders-title" level={2} lines={[{ text: "Aphelele + Siya", accent: "+" }]} />
@@ -418,17 +453,28 @@ export default function StorefrontClient() {
         </section>
 
         <section className="contact section-shell content-section" id="contact" aria-labelledby="contact-title">
-          <div className="section-index">07 / MAKE CONTACT</div>
+          <div className="section-index">09 / MAKE CONTACT</div>
           <div className="contact-inner">
-            <p className="eyebrow">Partner - Fund - Follow</p>
-            <ScrollHeading id="contact-title" level={2} lines={[{ text: "Help the signal reach" }, { text: "the next classroom.", accent: "next" }]} />
-            <p>We are speaking with funders, partner schools, public-sector stakeholders and research collaborators who believe geography should not decide the standard of a learner&apos;s future.</p>
-            <a className="primary-cta" href="mailto:hello@lurniqhub.tech">Start a conversation <span aria-hidden="true">↗</span></a>
+            <p className="eyebrow">Partner — Fund — Follow</p>
+            <ScrollHeading
+              id="contact-title"
+              level={2}
+              lines={[
+                { text: "Help the signal reach" },
+                { text: "the next classroom.", accent: "next" },
+              ]}
+            />
+            <p>
+              We are speaking with funders, strategic acquirers, partner schools,
+              public-sector stakeholders and research collaborators who believe geography
+              should not decide the standard of a learner&apos;s future.
+            </p>
+            <SupporterHub />
           </div>
           <footer>
             <a href="https://lurniqhub.tech">lurniqhub.tech</a>
             <p>Offline-first by design. Global-standard by intent.</p>
-            <p>Eastern Cape - South Africa</p>
+            <p>Eastern Cape — South Africa</p>
           </footer>
         </section>
       </main>
