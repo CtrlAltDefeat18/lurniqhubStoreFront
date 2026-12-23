@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 const layerDetails = {
   solar: {
@@ -68,7 +69,7 @@ export default function AssemblyExplorer({ children }: { children: ReactNode }) 
       <button ref={triggerRef} className="explore-button" type="button" onClick={() => setOpen(true)}>
         Explore the modular architecture <span aria-hidden="true">+</span>
       </button>
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div className="explorer-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setOpen(false);
         }}>
@@ -100,7 +101,8 @@ export default function AssemblyExplorer({ children }: { children: ReactNode }) 
               </div>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

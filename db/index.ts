@@ -1,13 +1,32 @@
-import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
-export function getDb() {
-  if (!env.DB) {
+async function readWorkerEnv(): Promise<{ DB?: D1Database } | null> {
+  try {
+    const mod = await import("cloudflare:workers");
+    return mod.env ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getRawD1(): Promise<D1Database | null> {
+  const workerEnv = await readWorkerEnv();
+  return workerEnv?.DB ?? null;
+}
+
+export async function getDb() {
+  const raw = await getRawD1();
+  if (!raw) {
     throw new Error(
-      "Cloudflare D1 binding `DB` is unavailable. Set the `d1` field in .openai/hosting.json to `DB` or let your control plane inject the real binding values before using the database."
+      "Cloudflare D1 binding `DB` is unavailable. Check .openai/hosting.json (`d1: \"DB\"`) or your Workers binding configuration."
     );
   }
+  return drizzle(raw, { schema });
+}
 
-  return drizzle(env.DB, { schema });
+export async function tryGetDb() {
+  const raw = await getRawD1();
+  if (!raw) return null;
+  return { raw, db: drizzle(raw, { schema }) };
 }

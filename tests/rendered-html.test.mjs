@@ -2,19 +2,24 @@ import assert from "node:assert/strict";
 import { access, readFile, readdir, stat } from "node:fs/promises";
 import test from "node:test";
 
-async function render() {
+async function loadWorker() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
+  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-${Math.random()}`);
   const { default: worker } = await import(workerUrl.href);
+  return worker;
+}
+
+async function fetchWorker(path, init = {}) {
+  const worker = await loadWorker();
   return worker.fetch(
-    new Request("http://localhost/", { headers: { accept: "text/html" } }),
+    new Request(`http://localhost${path}`, init),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
     { waitUntil() {}, passThroughOnException() {} },
   );
 }
 
-test("server-renders the complete storefront and three accessible diagrams", async () => {
-  const response = await render();
+test("server-renders the complete flagship storefront and four blueprint SVG plates", async () => {
+  const response = await fetchWorker("/", { headers: { accept: "text/html" } });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
@@ -22,12 +27,19 @@ test("server-renders the complete storefront and three accessible diagrams", asy
   assert.match(html, /Training built/);
   assert.match(html, /The Paradox/);
   assert.match(html, /Toli Senior Secondary School/);
-  assert.match(html, /DEDEAT symposium/);
+  assert.match(html, /DEDEAT/);
   assert.match(html, /Aphelele Mjobo/);
+  assert.match(html, /id="scale"/);
+  assert.match(html, /R10M–R20M/);
+  assert.match(html, /R5M–R7M/);
+  assert.match(html, /LH-04/);
   assert.match(html, /id="contact"/);
-  assert.equal((html.match(/<svg\b/g) ?? []).length, 3);
+  assert.match(html, /Join the mission ledger/);
+  assert.match(html, /Live mission telemetry/);
+  assert.equal((html.match(/<svg\b/g) ?? []).length, 4);
   assert.match(html, /data-scroll-heading/);
   assert.match(html, /data-copy-char/);
+  assert.match(html, /scroll-heading-word/);
   assert.match(html, /Explore the modular architecture/);
   assert.match(html, /Annotated nautical observation instrument/);
   assert.match(html, /Exploded diagram of the LurniqHub rugged Raspberry Pi field unit/);
@@ -62,6 +74,7 @@ test("removes WebGL and scopes each SVG timeline to its own section", async () =
   const explorer = await readFile(new URL("../app/assembly-explorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /aria-modal="true"/);
   assert.match(explorer, /role="tablist"/);
+  assert.match(explorer, /createPortal/);
   await assert.rejects(access(new URL("../public/assets/hull-base.glb", import.meta.url)));
   await assert.rejects(access(new URL("../public/assets/hero-scene.js", import.meta.url)));
 });
@@ -80,4 +93,37 @@ test("renders the named Pi-1 through Pi-10 topology with a compact local payload
     localPayload += (await stat(new URL(file, assetsDir))).size;
   }
   assert.ok(localPayload < 600_000, `Local payload was ${localPayload} bytes`);
+});
+
+test("serves live telemetry and records segmented supporter inquiries end-to-end", async () => {
+  const telemetryRes = await fetchWorker("/api/telemetry");
+  assert.equal(telemetryRes.status, 200);
+  const telemetry = await telemetryRes.json();
+  assert.equal(telemetry.summary.pilotSchools, 1);
+  assert.equal(telemetry.summary.meshNodesPerRoom, 10);
+  assert.ok(Array.isArray(telemetry.milestones) && telemetry.milestones.length >= 5);
+
+  const badRes = await fetchWorker("/api/inquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ track: "follow", name: "A", email: "not-an-email" }),
+  });
+  assert.equal(badRes.status, 400);
+
+  const inquiryRes = await fetchWorker("/api/inquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      track: "invest",
+      name: "Test Reviewer",
+      email: "reviewer@example.org",
+      organization: "Maritime Impact Desk",
+      region: "Eastern Cape",
+      notes: "Requesting R10M–R20M scale model dossier.",
+    }),
+  });
+  assert.equal(inquiryRes.status, 201);
+  const inquiryData = await inquiryRes.json();
+  assert.match(inquiryData.receipt.refCode, /^LH-SIG-[A-Z0-9]{4}$/);
+  assert.ok(inquiryData.counts.communityBackers >= 1);
 });
