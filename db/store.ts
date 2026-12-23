@@ -1,10 +1,18 @@
 import { desc } from "drizzle-orm";
 import { tryGetDb } from "./index";
-import { inquiries, milestones, type MilestoneRecord } from "./schema";
+import {
+  inquiries,
+  milestones,
+  nodeHeartbeats,
+  type MilestoneRecord,
+  type NodeHeartbeatRecord,
+} from "./schema";
 
 export type MilestoneCategory = "PILOT" | "HARDWARE" | "RESEARCH" | "PARTNERSHIP";
 export type MilestoneStatus = "VERIFIED" | "ACTIVE" | "NEXT";
 export type InquiryTrack = "follow" | "invest" | "school" | "research";
+export type NodeTier = "PERSONAL LAB" | "SITE MODULAR" | "AZURE SA-NORTH";
+export type NodeStatus = "ONLINE" | "STANDBY" | "OFFLINE-AUTONOMOUS";
 
 export type TelemetrySummary = {
   pilotSchools: number;
@@ -19,6 +27,7 @@ export type TelemetrySummary = {
 export type TelemetryPayload = {
   summary: TelemetrySummary;
   milestones: MilestoneRecord[];
+  nodes: NodeHeartbeatRecord[];
 };
 
 const SEED_MILESTONES: Array<Omit<MilestoneRecord, "id">> = [
@@ -74,6 +83,39 @@ const SEED_MILESTONES: Array<Omit<MilestoneRecord, "id">> = [
   },
 ];
 
+const SEED_NODES: NodeHeartbeatRecord[] = [
+  {
+    nodeId: "LH-CORE-00",
+    label: "Founder Personal Tinkering Server",
+    tier: "PERSONAL LAB",
+    powerWatts: 24,
+    simSessions: 14,
+    syncMode: "CLOUDFLARED / AS-AND-WHEN",
+    status: "STANDBY",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+  {
+    nodeId: "LH-SYNC-JNB",
+    label: "Azure SA-North Store & Forward Relay",
+    tier: "AZURE SA-NORTH",
+    powerWatts: 0,
+    simSessions: 0,
+    syncMode: "JOHANNESBURG BLOB + QUEUE",
+    status: "STANDBY",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+  {
+    nodeId: "LH-TOLI-01",
+    label: "Toli SSS Modular Classroom Server",
+    tier: "SITE MODULAR",
+    powerWatts: 22,
+    simSessions: 38,
+    syncMode: "OFFLINE LOCAL · OPPORTUNISTIC SYNC",
+    status: "OFFLINE-AUTONOMOUS",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+];
+
 type MemoryInquiry = {
   id: number;
   refCode: string;
@@ -90,6 +132,9 @@ const memoryMilestones: MilestoneRecord[] = SEED_MILESTONES.map((item, idx) => (
   id: idx + 1,
   ...item,
 }));
+const memoryNodes: Map<string, NodeHeartbeatRecord> = new Map(
+  SEED_NODES.map((node) => [node.nodeId, { ...node }]),
+);
 const memoryInquiries: MemoryInquiry[] = [];
 
 const CREATE_MILESTONES_SQL = `
@@ -117,6 +162,18 @@ CREATE TABLE IF NOT EXISTS inquiries (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP NOT NULL
 )`;
 
+const CREATE_NODES_SQL = `
+CREATE TABLE IF NOT EXISTS node_heartbeats (
+  node_id TEXT PRIMARY KEY NOT NULL,
+  label TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  power_watts INTEGER NOT NULL,
+  sim_sessions INTEGER NOT NULL,
+  sync_mode TEXT NOT NULL,
+  status TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+)`;
+
 const CREATE_MILESTONES_INDEX_SQL = `
 CREATE UNIQUE INDEX IF NOT EXISTS idx_milestones_code ON milestones (code)`;
 
@@ -127,6 +184,22 @@ const INSERT_SEED_SQL = `
 INSERT OR IGNORE INTO milestones (code, category, status, title, summary, metric, recorded_at)
 VALUES (?, ?, ?, ?, ?, ?, ?)`;
 
+const INSERT_SEED_NODE_SQL = `
+INSERT OR IGNORE INTO node_heartbeats (node_id, label, tier, power_watts, sim_sessions, sync_mode, status, last_seen_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+
+const UPSERT_NODE_SQL = `
+INSERT INTO node_heartbeats (node_id, label, tier, power_watts, sim_sessions, sync_mode, status, last_seen_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(node_id) DO UPDATE SET
+  label = excluded.label,
+  tier = excluded.tier,
+  power_watts = excluded.power_watts,
+  sim_sessions = excluded.sim_sessions,
+  sync_mode = excluded.sync_mode,
+  status = excluded.status,
+  last_seen_at = excluded.last_seen_at`;
+
 let d1ReadyPromise: Promise<void> | null = null;
 
 async function ensureD1Ready(raw: D1Database) {
@@ -134,12 +207,28 @@ async function ensureD1Ready(raw: D1Database) {
     d1ReadyPromise = (async () => {
       await raw.prepare(CREATE_MILESTONES_SQL).run();
       await raw.prepare(CREATE_INQUIRIES_SQL).run();
+      await raw.prepare(CREATE_NODES_SQL).run();
       await raw.prepare(DEDUPE_MILESTONES_SQL).run();
       await raw.prepare(CREATE_MILESTONES_INDEX_SQL).run();
       for (const row of SEED_MILESTONES) {
         await raw
           .prepare(INSERT_SEED_SQL)
           .bind(row.code, row.category, row.status, row.title, row.summary, row.metric, row.recordedAt)
+          .run();
+      }
+      for (const node of SEED_NODES) {
+        await raw
+          .prepare(INSERT_SEED_NODE_SQL)
+          .bind(
+            node.nodeId,
+            node.label,
+            node.tier,
+            node.powerWatts,
+            node.simSessions,
+            node.syncMode,
+            node.status,
+            node.lastSeenAt,
+          )
           .run();
       }
     })().catch((err) => {
@@ -150,14 +239,33 @@ async function ensureD1Ready(raw: D1Database) {
   await d1ReadyPromise;
 }
 
+export async function getNodeHeartbeats(): Promise<{
+  nodes: NodeHeartbeatRecord[];
+  storageSource: "d1" | "memory";
+}> {
+  const handle = await tryGetDb();
+  if (handle) {
+    await ensureD1Ready(handle.raw);
+    const rows = await handle.db.select().from(nodeHeartbeats);
+    rows.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+    return { nodes: rows, storageSource: "d1" };
+  }
+  return {
+    nodes: [...memoryNodes.values()].sort((a, b) => a.nodeId.localeCompare(b.nodeId)),
+    storageSource: "memory",
+  };
+}
+
 export async function getTelemetry(): Promise<TelemetryPayload> {
   const handle = await tryGetDb();
   if (handle) {
     await ensureD1Ready(handle.raw);
-    const [rows, inquiryRows] = await Promise.all([
+    const [rows, inquiryRows, nodeRows] = await Promise.all([
       handle.db.select().from(milestones).orderBy(desc(milestones.recordedAt), desc(milestones.id)).limit(50),
       handle.db.select({ track: inquiries.track }).from(inquiries),
+      handle.db.select().from(nodeHeartbeats),
     ]);
+    nodeRows.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
     const partnerInquiries = inquiryRows.filter((row) => row.track !== "follow").length;
     return {
       summary: {
@@ -170,6 +278,7 @@ export async function getTelemetry(): Promise<TelemetryPayload> {
         storageSource: "d1",
       },
       milestones: rows,
+      nodes: nodeRows,
     };
   }
 
@@ -187,6 +296,7 @@ export async function getTelemetry(): Promise<TelemetryPayload> {
     milestones: [...memoryMilestones].sort((a, b) =>
       b.recordedAt.localeCompare(a.recordedAt) || b.id - a.id
     ),
+    nodes: [...memoryNodes.values()].sort((a, b) => a.nodeId.localeCompare(b.nodeId)),
   };
 }
 
@@ -231,6 +341,71 @@ export async function addMilestone(input: {
   };
   memoryMilestones.push(milestone);
   return { milestone, storageSource: "memory" };
+}
+
+export async function upsertNodeHeartbeat(input: {
+  nodeId: string;
+  label: string;
+  tier: NodeTier;
+  powerWatts: number;
+  simSessions: number;
+  syncMode: string;
+  status: NodeStatus;
+  recordedAt?: string;
+  milestone?: {
+    category: MilestoneCategory;
+    status: MilestoneStatus;
+    title: string;
+    summary: string;
+    metric: string;
+  };
+}): Promise<{
+  node: NodeHeartbeatRecord;
+  milestone: MilestoneRecord | null;
+  storageSource: "d1" | "memory";
+}> {
+  const lastSeenAt = input.recordedAt ?? new Date().toISOString();
+  const node: NodeHeartbeatRecord = {
+    nodeId: input.nodeId,
+    label: input.label,
+    tier: input.tier,
+    powerWatts: input.powerWatts,
+    simSessions: input.simSessions,
+    syncMode: input.syncMode,
+    status: input.status,
+    lastSeenAt,
+  };
+
+  const handle = await tryGetDb();
+  let insertedMilestone: MilestoneRecord | null = null;
+  if (handle) {
+    await ensureD1Ready(handle.raw);
+    await handle.raw
+      .prepare(UPSERT_NODE_SQL)
+      .bind(
+        node.nodeId,
+        node.label,
+        node.tier,
+        node.powerWatts,
+        node.simSessions,
+        node.syncMode,
+        node.status,
+        node.lastSeenAt,
+      )
+      .run();
+    if (input.milestone) {
+      const res = await addMilestone(input.milestone);
+      insertedMilestone = res.milestone;
+    }
+    return { node, milestone: insertedMilestone, storageSource: "d1" };
+  }
+
+  memoryNodes.set(node.nodeId, node);
+  if (input.milestone) {
+    const res = await addMilestone(input.milestone);
+    insertedMilestone = res.milestone;
+  }
+  return { node, milestone: insertedMilestone, storageSource: "memory" };
 }
 
 function makeRefCode(): string {

@@ -16,6 +16,17 @@ export type MilestoneItem = {
   recordedAt: string;
 };
 
+export type NodeHeartbeatItem = {
+  nodeId: string;
+  label: string;
+  tier: string;
+  powerWatts: number;
+  simSessions: number;
+  syncMode: string;
+  status: string;
+  lastSeenAt: string;
+};
+
 export type TelemetrySummary = {
   pilotSchools: number;
   meshNodesPerRoom: number;
@@ -35,6 +46,39 @@ const FALLBACK_SUMMARY: TelemetrySummary = {
   partnerInquiries: 0,
   storageSource: "d1",
 };
+
+const FALLBACK_NODES: NodeHeartbeatItem[] = [
+  {
+    nodeId: "LH-CORE-00",
+    label: "Founder Personal Tinkering Server",
+    tier: "PERSONAL LAB",
+    powerWatts: 24,
+    simSessions: 14,
+    syncMode: "CLOUDFLARED / AS-AND-WHEN",
+    status: "STANDBY",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+  {
+    nodeId: "LH-SYNC-JNB",
+    label: "Azure SA-North Store & Forward Relay",
+    tier: "AZURE SA-NORTH",
+    powerWatts: 0,
+    simSessions: 0,
+    syncMode: "JOHANNESBURG BLOB + QUEUE",
+    status: "STANDBY",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+  {
+    nodeId: "LH-TOLI-01",
+    label: "Toli SSS Modular Classroom Server",
+    tier: "SITE MODULAR",
+    powerWatts: 22,
+    simSessions: 38,
+    syncMode: "OFFLINE LOCAL · OPPORTUNISTIC SYNC",
+    status: "OFFLINE-AUTONOMOUS",
+    lastSeenAt: "2026-12-23T08:00:00Z",
+  },
+];
 
 const FALLBACK_MILESTONES: MilestoneItem[] = [
   {
@@ -105,17 +149,25 @@ const FILTERS: Array<"ALL" | MilestoneCategory> = [
 function useLiveTelemetry() {
   const [summary, setSummary] = useState<TelemetrySummary>(FALLBACK_SUMMARY);
   const [milestones, setMilestones] = useState<MilestoneItem[]>(FALLBACK_MILESTONES);
+  const [nodes, setNodes] = useState<NodeHeartbeatItem[]>(FALLBACK_NODES);
   const [synced, setSynced] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch("/api/telemetry", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { summary?: TelemetrySummary; milestones?: MilestoneItem[] } | null) => {
+      .then((data: {
+        summary?: TelemetrySummary;
+        milestones?: MilestoneItem[];
+        nodes?: NodeHeartbeatItem[];
+      } | null) => {
         if (!active || !data) return;
         if (data.summary) setSummary(data.summary);
         if (Array.isArray(data.milestones) && data.milestones.length > 0) {
           setMilestones(data.milestones);
+        }
+        if (Array.isArray(data.nodes) && data.nodes.length > 0) {
+          setNodes(data.nodes);
         }
         setSynced(true);
       })
@@ -140,7 +192,7 @@ function useLiveTelemetry() {
     };
   }, []);
 
-  return { summary, milestones, setMilestones, synced };
+  return { summary, milestones, setMilestones, nodes, synced };
 }
 
 export function LiveTelemetryStrip() {
@@ -180,7 +232,7 @@ export function LiveTelemetryStrip() {
 }
 
 export function FieldDispatchLedger() {
-  const { milestones, setMilestones, synced, summary } = useLiveTelemetry();
+  const { milestones, setMilestones, nodes, synced, summary } = useLiveTelemetry();
   const [filter, setFilter] = useState<"ALL" | MilestoneCategory>("ALL");
   const [composerOpen, setComposerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -239,6 +291,31 @@ export function FieldDispatchLedger() {
 
   return (
     <div className="ledger-shell">
+      <div className="hybrid-nodes-bar" aria-label="Hybrid node sync status">
+        <div className="hybrid-nodes-head">
+          <span>HYBRID SYNC TOPOLOGY · SOCKET /API/TELEMETRY/SYNC</span>
+          <span>PERSONAL LAB ↔ AZURE SA-NORTH ↔ CLOUDFLARE</span>
+        </div>
+        <div className="hybrid-nodes-grid">
+          {nodes.map((node) => (
+            <article key={node.nodeId} className="hybrid-node-card">
+              <div className="hybrid-node-top">
+                <strong>{node.nodeId}</strong>
+                <span className={`hybrid-status st-${node.status.toLowerCase()}`}>
+                  {node.status}
+                </span>
+              </div>
+              <p className="hybrid-node-label">{node.label}</p>
+              <p className="hybrid-node-meta">
+                {node.tier} · {node.powerWatts > 0 ? `${node.powerWatts}W DC` : "CLOUD RELAY"}
+                {node.simSessions > 0 ? ` · ${node.simSessions} sim runs` : ""}
+              </p>
+              <p className="hybrid-node-mode">{node.syncMode}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+
       <div className="ledger-toolbar">
         <div className="ledger-filters" role="tablist" aria-label="Filter traction dispatches">
           {FILTERS.map((key) => (

@@ -24,5 +24,17 @@ export const inquiries = sqliteTable("inquiries", {
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const nodeHeartbeats = sqliteTable("node_heartbeats", {
+  nodeId: text("node_id").primaryKey(),
+  label: text("label").notNull(),
+  tier: text("tier").notNull(), // PERSONAL LAB | SITE MODULAR | AZURE SA-NORTH
+  powerWatts: integer("power_watts").notNull(),
+  simSessions: integer("sim_sessions").notNull(),
+  syncMode: text("sync_mode").notNull(),
+  status: text("status").notNull(), // ONLINE | STANDBY | OFFLINE-AUTONOMOUS
+  lastSeenAt: text("last_seen_at").notNull(),
+});
+
 export type MilestoneRecord = typeof milestones.$inferSelect;
 export type InquiryRecord = typeof inquiries.$inferSelect;
+export type NodeHeartbeatRecord = typeof nodeHeartbeats.$inferSelect;

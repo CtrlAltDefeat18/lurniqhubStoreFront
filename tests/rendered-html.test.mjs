@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { access, readFile, readdir, stat } from "node:fs/promises";
 import test from "node:test";
 
+let cachedWorkerPromise;
+
 async function loadWorker() {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-${Math.random()}`);
-  const { default: worker } = await import(workerUrl.href);
-  return worker;
+  if (!cachedWorkerPromise) {
+    const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+    workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
+    cachedWorkerPromise = import(workerUrl.href).then((mod) => mod.default);
+  }
+  return cachedWorkerPromise;
 }
 
 async function fetchWorker(path, init = {}) {
@@ -18,7 +22,7 @@ async function fetchWorker(path, init = {}) {
   );
 }
 
-test("server-renders the complete flagship storefront and four blueprint SVG plates", async () => {
+test("server-renders the complete flagship storefront and five blueprint SVG plates", async () => {
   const response = await fetchWorker("/", { headers: { accept: "text/html" } });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
@@ -29,6 +33,11 @@ test("server-renders the complete flagship storefront and four blueprint SVG pla
   assert.match(html, /Toli Senior Secondary School/);
   assert.match(html, /DEDEAT/);
   assert.match(html, /Aphelele Mjobo/);
+  assert.match(html, /id="simulation"/);
+  assert.match(html, /LH-05/);
+  assert.match(html, /COLREG/);
+  assert.match(html, /98\.4%/);
+  assert.match(html, /22 W/);
   assert.match(html, /id="scale"/);
   assert.match(html, /R10M–R20M/);
   assert.match(html, /R5M–R7M/);
@@ -36,7 +45,7 @@ test("server-renders the complete flagship storefront and four blueprint SVG pla
   assert.match(html, /id="contact"/);
   assert.match(html, /Join the mission ledger/);
   assert.match(html, /Live mission telemetry/);
-  assert.equal((html.match(/<svg\b/g) ?? []).length, 4);
+  assert.equal((html.match(/<svg\b/g) ?? []).length, 5);
   assert.match(html, /data-scroll-heading/);
   assert.match(html, /data-copy-char/);
   assert.match(html, /scroll-heading-word/);
@@ -95,13 +104,45 @@ test("renders the named Pi-1 through Pi-10 topology with a compact local payload
   assert.ok(localPayload < 600_000, `Local payload was ${localPayload} bytes`);
 });
 
-test("serves live telemetry and records segmented supporter inquiries end-to-end", async () => {
+test("serves live telemetry, records supporter inquiries, and accepts hybrid node heartbeats", async () => {
   const telemetryRes = await fetchWorker("/api/telemetry");
   assert.equal(telemetryRes.status, 200);
   const telemetry = await telemetryRes.json();
   assert.equal(telemetry.summary.pilotSchools, 1);
   assert.equal(telemetry.summary.meshNodesPerRoom, 10);
   assert.ok(Array.isArray(telemetry.milestones) && telemetry.milestones.length >= 5);
+  assert.ok(Array.isArray(telemetry.nodes) && telemetry.nodes.length >= 3);
+
+  const syncGetRes = await fetchWorker("/api/telemetry/sync");
+  assert.equal(syncGetRes.status, 200);
+  const syncMeta = await syncGetRes.json();
+  assert.equal(syncMeta.syncSocket, "/api/telemetry/sync");
+
+  const syncPostRes = await fetchWorker("/api/telemetry/sync", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      nodeId: "LH-CORE-00",
+      label: "Founder Personal Tinkering Server",
+      tier: "PERSONAL LAB",
+      powerWatts: 21,
+      simSessions: 29,
+      syncMode: "CLOUDFLARED / AS-AND-WHEN",
+      status: "ONLINE",
+    }),
+  });
+  assert.equal(syncPostRes.status, 200);
+  const syncResult = await syncPostRes.json();
+  assert.equal(syncResult.ok, true);
+  assert.equal(syncResult.node.nodeId, "LH-CORE-00");
+  assert.equal(syncResult.node.status, "ONLINE");
+  assert.equal(syncResult.node.powerWatts, 21);
+
+  const afterSyncRes = await fetchWorker("/api/telemetry");
+  const afterSync = await afterSyncRes.json();
+  const updatedNode = afterSync.nodes.find((n) => n.nodeId === "LH-CORE-00");
+  assert.ok(updatedNode, "Expected LH-CORE-00 node in telemetry payload");
+  assert.equal(updatedNode.simSessions, 29);
 
   const badRes = await fetchWorker("/api/inquiries", {
     method: "POST",

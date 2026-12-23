@@ -1,4 +1,5 @@
 import AssemblyExplorer from "./assembly-explorer";
+import BridgeSimPreview from "./bridge-sim-preview";
 import GrowthSimulator from "./growth-simulator";
 import NetworkInspector, { type MeshEdge, type MeshNode } from "./network-inspector";
 import SupporterHub from "./supporter-hub";
@@ -254,6 +255,7 @@ export default function StorefrontClient() {
         <nav aria-label="Primary navigation">
           <a href="#paradox">Paradox</a>
           <a href="#assembly">System</a>
+          <a href="#simulation">Simulation</a>
           <a href="#traction">Traction</a>
           <a href="#scale">Scale</a>
           <a href="#network">Signal</a>
@@ -283,7 +285,7 @@ export default function StorefrontClient() {
               </p>
               <div className="hero-actions">
                 <a className="primary-cta hero-cta" href="#scale">Model the R10M–R20M scale <span aria-hidden="true">↗</span></a>
-                <a className="text-link" href="#paradox">Understand the paradox <span aria-hidden="true">↓</span></a>
+                <a className="text-link" href="#simulation">Try the 22W bridge sim <span aria-hidden="true">↓</span></a>
               </div>
             </div>
             <HeroInstrument />
@@ -335,8 +337,9 @@ export default function StorefrontClient() {
                   ]}
                 />
                 <p>
-                  A standardised learning core, separated into three practical layers so
-                  each school can deploy what its conditions require.
+                  Built on personal modular server hardware first, then deployed as
+                  site-local solar appliances that run offline and sync opportunistically
+                  through Azure South Africa North and Cloudflare.
                 </p>
                 <AssemblyExplorer><AssemblyDiagram idSuffix="-explorer" /></AssemblyExplorer>
               </div>
@@ -344,14 +347,30 @@ export default function StorefrontClient() {
             </div>
           </div>
           <div className="system-list" aria-label="LurniqHub system layers">
-            <article><span>01</span><h3>Solar power</h3><p>Learning stays available where grid reliability cannot be assumed.</p></article>
-            <article><span>02</span><h3>Raspberry Pi mesh</h3><p>Low-power nodes serve the classroom as one resilient local network.</p></article>
-            <article><span>03</span><h3>Offline content</h3><p>Course material lives close to the learner, not behind a fragile connection.</p></article>
+            <article><span>01</span><h3>Solar &amp; modular hardware</h3><p>Personal lab server evolves into a 22 W site-local appliance built for intermittent grids.</p></article>
+            <article><span>02</span><h3>Raspberry Pi mesh</h3><p>Low-power nodes run full Simulation-Based Learning locally without discrete GPU rigs.</p></article>
+            <article><span>03</span><h3>As-and-when hybrid sync</h3><p>Offline-first classroom data syncs opportunistically via Azure SA-North &amp; Cloudflare.</p></article>
           </div>
         </section>
 
+        <section className="simulation section-shell content-section" id="simulation" aria-labelledby="simulation-title">
+          <div className="section-index">04 / SIMULATION</div>
+          <div className="sim-header">
+            <p className="eyebrow">Low-power maritime SBL · challenging GPU-heavy legacy rigs</p>
+            <ScrollHeading
+              id="simulation-title"
+              level={2}
+              lines={[
+                { text: "Standard ship simulation." },
+                { text: "22 watts. Zero bloat.", accent: "22 watts." },
+              ]}
+            />
+          </div>
+          <BridgeSimPreview />
+        </section>
+
         <section className="traction section-shell content-section dark-section" id="traction" aria-labelledby="traction-title">
-          <div className="section-index">04 / TRACTION</div>
+          <div className="section-index">05 / TRACTION</div>
           <div className="traction-layout">
             <div className="traction-sticky">
               <p className="eyebrow">Evidence, not aspiration</p>
@@ -364,9 +383,9 @@ export default function StorefrontClient() {
                 ]}
               />
               <p className="traction-summary">
-                Live build-in-public progress ledger backed by Cloudflare D1 — tracking
-                pilot proof at Toli Senior Secondary School, the DEDEAT symposium, and
-                empirical MCom validation.
+                Live build-in-public progress ledger backed by Cloudflare D1 with a
+                store-and-forward sync socket for personal tinkering hardware, on-site
+                modular appliances, and Azure South Africa North relays.
               </p>
             </div>
             <FieldDispatchLedger />
@@ -374,7 +393,7 @@ export default function StorefrontClient() {
         </section>
 
         <section className="scale section-shell content-section" id="scale" aria-labelledby="scale-title">
-          <div className="section-index">05 / SCALE &amp; VALUATION</div>
+          <div className="section-index">06 / SCALE &amp; VALUATION</div>
           <div className="scale-header">
             <p className="eyebrow">Exponential economics · R5M–R7M floor to R10M–R20M+ target</p>
             <ScrollHeading
@@ -390,7 +409,7 @@ export default function StorefrontClient() {
         </section>
 
         <section className="network section-shell content-section reading-runway" id="network" aria-labelledby="network-title">
-          <div className="section-index">06 / SIGNAL</div>
+          <div className="section-index">07 / SIGNAL</div>
           <div className="network-stage reading-stage">
             <div className="network-copy">
               <p className="eyebrow">The network is the product truth</p>
@@ -421,7 +440,7 @@ export default function StorefrontClient() {
         </section>
 
         <section className="founders section-shell content-section" id="founders" aria-labelledby="founders-title">
-          <div className="section-index">07 / FOUNDERS</div>
+          <div className="section-index">08 / FOUNDERS</div>
           <div className="founders-intro">
             <p className="eyebrow">Co-founded in the Eastern Cape</p>
             <ScrollHeading id="founders-title" level={2} lines={[{ text: "Aphelele + Siya", accent: "+" }]} />
@@ -434,7 +453,7 @@ export default function StorefrontClient() {
         </section>
 
         <section className="contact section-shell content-section" id="contact" aria-labelledby="contact-title">
-          <div className="section-index">08 / MAKE CONTACT</div>
+          <div className="section-index">09 / MAKE CONTACT</div>
           <div className="contact-inner">
             <p className="eyebrow">Partner — Fund — Follow</p>
             <ScrollHeading

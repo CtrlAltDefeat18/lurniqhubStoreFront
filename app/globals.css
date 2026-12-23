@@ -1470,11 +1470,373 @@ footer a { color: var(--amber); }
   cursor: pointer;
 }
 
+/* ── Module E: Hybrid Node Sync Status Bar ── */
+.hybrid-nodes-bar {
+  margin-bottom: 1.75rem;
+  border: 1px solid rgba(245, 241, 232, 0.25);
+  background: rgba(245, 241, 232, 0.04);
+}
+
+.hybrid-nodes-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid rgba(245, 241, 232, 0.2);
+  color: var(--amber);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hybrid-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hybrid-node-card {
+  padding: 0.85rem 1rem;
+  border-right: 1px solid rgba(245, 241, 232, 0.18);
+}
+
+.hybrid-node-card:last-child { border-right: 0; }
+
+.hybrid-node-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.hybrid-node-top strong {
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.hybrid-status {
+  padding: 0.15rem 0.4rem;
+  border: 1px solid currentColor;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.st-online { color: var(--amber); }
+.st-standby { color: rgba(245, 241, 232, 0.72); }
+.st-offline-autonomous { color: var(--paper); }
+
+.hybrid-node-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.hybrid-node-meta {
+  margin: 0;
+  color: var(--amber);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hybrid-node-mode {
+  margin: 0.25rem 0 0;
+  color: rgba(245, 241, 232, 0.58);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Module F: Frugal STCW Bridge & ARPA Simulation (LH-05) ── */
+.simulation {
+  display: block;
+  padding-top: 9.25rem;
+  background: var(--paper);
+  border-top: 1px solid var(--hairline);
+}
+
+.sim-header { margin-bottom: 2.25rem; }
+.sim-header h2 { max-width: 19ch; }
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: start;
+}
+
+.sim-intro {
+  max-width: 38rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.94rem;
+}
+
+.sim-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--hairline);
+}
+
+.sim-presets button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.7rem;
+  border: 0;
+  border-right: 1px solid var(--hairline);
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sim-presets button:last-child { border-right: 0; }
+.sim-presets button span {
+  color: var(--amber);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sim-presets button strong {
+  font-size: 0.76rem;
+  line-height: 1.2;
+}
+.sim-presets button[aria-selected="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.sim-brief {
+  margin: 0.9rem 0 1.25rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  opacity: 0.86;
+}
+
+.sim-assessment {
+  margin-top: 1.1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sim-assessment span {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.sim-assessment strong {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sim-assessment.tone-pass {
+  border-color: var(--ink);
+  background: rgba(179, 140, 62, 0.16);
+}
+
+.sim-assessment.tone-warn {
+  border-color: var(--amber);
+  background: rgba(179, 140, 62, 0.28);
+}
+
+.sim-assessment.tone-danger {
+  border-color: var(--ink);
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.sim-assessment.tone-danger strong { color: var(--amber); }
+
+.power-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.95fr;
+  margin-top: 1.1rem;
+  border: 1px solid var(--hairline);
+}
+
+.power-col,
+.power-saving {
+  padding: 0.85rem 0.9rem;
+  border-right: 1px solid var(--hairline);
+}
+
+.power-saving {
+  border-right: 0;
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.power-col.is-lurniq { background: rgba(179, 140, 62, 0.1); }
+
+.power-kicker,
+.power-saving span {
+  display: block;
+  color: var(--amber);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.power-col strong,
+.power-saving strong {
+  display: block;
+  margin: 0.25rem 0;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.power-col p,
+.power-saving p {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  opacity: 0.78;
+}
+
+.sim-diagram {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.radar-rings circle,
+.radar-rings line {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 0.75;
+  opacity: 0.26;
+}
+
+.radar-rings circle:last-of-type { opacity: 0.55; }
+
+.sim-diagram .radar-ring-label {
+  fill: rgba(245, 241, 232, 0.55);
+  font-size: 8px;
+}
+
+.sim-diagram .radar-cardinal {
+  fill: var(--amber);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.own-track {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 2.2;
+}
+
+.own-hull {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.tgt-echo rect {
+  fill: var(--amber);
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+
+.tgt-rel-line {
+  stroke: var(--paper);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+}
+
+.cpa-guide {
+  stroke: var(--amber);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.75;
+}
+
+.cpa-marker.tone-pass { fill: var(--amber); stroke: var(--paper); stroke-width: 1.5; }
+.cpa-marker.tone-warn { fill: var(--paper); stroke: var(--amber); stroke-width: 2; }
+.cpa-marker.tone-danger { fill: var(--ink); stroke: var(--amber); stroke-width: 3; }
+
+.sim-diagram .radar-tag {
+  fill: var(--paper);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.sim-diagram .amber-tag { fill: var(--amber); }
+
+.current-widget line {
+  stroke: var(--amber);
+  stroke-width: 2;
+}
+
+.current-widget circle { fill: var(--amber); }
+
+.sim-diagram .radar-sub-kicker {
+  fill: var(--amber);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.sim-diagram .radar-sub-val {
+  fill: rgba(245, 241, 232, 0.85);
+  font-size: 9px;
+}
+
+.radar-hud rect {
+  fill: rgba(245, 241, 232, 0.04);
+  stroke: rgba(245, 241, 232, 0.42);
+}
+
+.radar-hud line {
+  stroke: rgba(245, 241, 232, 0.2);
+}
+
+.sim-diagram .hud-kicker {
+  fill: rgba(245, 241, 232, 0.62);
+  font-size: 8px;
+  letter-spacing: 1.2px;
+}
+
+.sim-diagram .hud-val {
+  fill: var(--paper);
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+.sim-diagram .hud-amber { fill: var(--amber); }
+.sim-diagram .hud-danger { fill: #f4c675; }
+
 /* ── Responsive updates for new modules ── */
 @media (max-width: 1100px) {
-  .scale-grid { grid-template-columns: 1fr; }
+  .scale-grid,
+  .sim-grid { grid-template-columns: 1fr; }
   .telemetry-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .telemetry-cell { border-bottom: 1px solid var(--hairline); }
+  .hybrid-nodes-grid { grid-template-columns: 1fr; }
+  .hybrid-node-card { border-right: 0; border-bottom: 1px solid rgba(245, 241, 232, 0.18); }
+  .hybrid-node-card:last-child { border-bottom: 0; }
 }
 
 @media (max-width: 980px) {
@@ -1488,6 +1850,8 @@ footer a { color: var(--amber); }
 @media (max-width: 660px) {
   .telemetry-strip,
   .preset-tabs,
+  .sim-presets,
+  .power-compare,
   .dispatch-grid,
   .hub-grid,
   .node-readout-grid,
@@ -1496,9 +1860,12 @@ footer a { color: var(--amber); }
   }
   .telemetry-cell,
   .preset-tabs button,
+  .sim-presets button,
+  .power-col,
   .track-tabs button {
     border-right: 0;
   }
+  .power-col { border-bottom: 1px solid var(--hairline); }
   .contact { padding-bottom: 11rem; }
 }
 

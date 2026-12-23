@@ -1,10 +1,10 @@
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
-async function readWorkerEnv(): Promise<{ DB?: D1Database } | null> {
+async function readWorkerEnv(): Promise<Record<string, unknown> | null> {
   try {
     const mod = await import("cloudflare:workers");
-    return mod.env ?? null;
+    return (mod.env as Record<string, unknown>) ?? null;
   } catch {
     return null;
   }
@@ -12,7 +12,20 @@ async function readWorkerEnv(): Promise<{ DB?: D1Database } | null> {
 
 export async function getRawD1(): Promise<D1Database | null> {
   const workerEnv = await readWorkerEnv();
-  return workerEnv?.DB ?? null;
+  return (workerEnv?.DB as D1Database | undefined) ?? null;
+}
+
+export async function getWorkerSecret(key: string): Promise<string | null> {
+  const workerEnv = await readWorkerEnv();
+  const workerVal = workerEnv?.[key];
+  if (typeof workerVal === "string" && workerVal.trim().length > 0) {
+    return workerVal.trim();
+  }
+  const nodeVal = typeof process !== "undefined" ? process.env?.[key] : undefined;
+  if (typeof nodeVal === "string" && nodeVal.trim().length > 0) {
+    return nodeVal.trim();
+  }
+  return null;
 }
 
 export async function getDb() {

@@ -48,6 +48,7 @@ declare module "cloudflare:workers" {
   export const env: {
     DB?: D1Database;
     ASSETS?: Fetcher;
+    LURNIQ_SYNC_TOKEN?: string;
     [key: string]: unknown;
   };
 }
